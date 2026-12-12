@@ -2,12 +2,10 @@ using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
-using System.Windows.Automation;
 
 namespace CursorSwitch {
     internal static class WindowsCursor {
@@ -112,78 +110,14 @@ namespace CursorSwitch {
             return path;
         }
 
-        // Use the Windows Settings toggle so the running text indicator and the sign-in preference
-        // change together. Windows owns the list of enabled assistive technologies.
-        static IntPtr ownedSettings;
-        [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr hwnd, int command);
-        static AutomationElement FindSwitch(IntPtr hwnd, Condition id) {
-            try { return AutomationElement.FromHandle(hwnd).FindFirst(TreeScope.Descendants, id); }
-            catch (ElementNotAvailableException) { return null; }
-            catch (InvalidOperationException) { return null; }
-        }
-        internal static void CloseOwnedSettings() {
-            if (SettingsWindows().Contains(ownedSettings) && IsIconic(ownedSettings))
-                PostMessage(ownedSettings, 0x10, IntPtr.Zero, IntPtr.Zero);
-            ownedSettings = IntPtr.Zero;
-        }
-        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
-        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
-        static void SetIndicator(bool on) {
-            if (IndicatorOn() == on) return;
-            var existing = SettingsWindows();
-            IntPtr settings = IntPtr.Zero;
-            try {
-                var id = new PropertyCondition(AutomationElement.AutomationIdProperty,
-                    "SystemSettings_Accessibility_CursorIndicator_IsEnabled_ToggleSwitch");
-                var timer = Stopwatch.StartNew();
-                long nextLaunch = 0;
-                while (timer.ElapsedMilliseconds < 15000) {
-                    foreach (var candidate in SettingsWindows()) {
-                        var element = FindSwitch(candidate, id);
-                        object pattern;
-                        if (element != null && element.Current.IsEnabled && element.TryGetCurrentPattern(TogglePattern.Pattern, out pattern)) {
-                            settings = candidate;
-                            if (!existing.Contains(settings)) ownedSettings = settings;
-                            var toggle = (TogglePattern)pattern;
-                            if ((toggle.Current.ToggleState == ToggleState.On) != on) toggle.Toggle();
-                            for (int i = 0; i < 60; i++) {
-                                if (IndicatorOn() == on && (toggle.Current.ToggleState == ToggleState.On) == on) return;
-                                Thread.Sleep(100);
-                            }
-                            throw new IOException("Windows did not confirm the text indicator change.");
-                        }
-                    }
-                    if (timer.ElapsedMilliseconds >= nextLaunch) {
-                        try { Process.Start(new ProcessStartInfo("ms-settings:easeofaccess-cursor") { UseShellExecute = true }); }
-                        catch (Win32Exception) { /* Windows can still be closing an earlier Settings window. Retry. */ }
-                        nextLaunch = timer.ElapsedMilliseconds + 3000;
-                    }
-                    Thread.Sleep(180);
-                }
-                throw new IOException("Windows did not confirm the Text cursor indicator switch. Check Settings > Accessibility > Text cursor.");
-            } finally {
-                if (ownedSettings != IntPtr.Zero && settings == ownedSettings)
-                    ShowWindowAsync(ownedSettings, 6);
+        static void SetIndicator(bool enabled) {
+            if (IndicatorOn() == enabled) return;
+            NativeIndicator.Access(enabled);
+            for (int i = 0; i < 50; i++) {
+                if (IndicatorOn() == enabled) return;
+                Thread.Sleep(100);
             }
-        }
-        delegate bool EnumWindowCallback(IntPtr window, IntPtr context);
-        [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowCallback callback, IntPtr context);
-        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
-        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
-        static IntPtr[] SettingsWindows() {
-            // UWP Settings can transfer its window to ApplicationFrameHost after launch.
-            var hosts = new HashSet<int>();
-            foreach (string name in new[] { "SystemSettings", "ApplicationFrameHost" })
-                foreach (var process in Process.GetProcessesByName(name))
-                    using (process) hosts.Add(process.Id);
-            var result = new List<IntPtr>();
-            EnumWindows(delegate(IntPtr hwnd, IntPtr context) {
-                uint pid;
-                GetWindowThreadProcessId(hwnd,out pid);
-                if (hosts.Contains((int)pid) && IsWindowVisible(hwnd)) result.Add(hwnd);
-                return true;
-            }, IntPtr.Zero);
-            return result.ToArray();
+            throw new IOException("Windows did not save the new text indicator preference.");
         }
         static Dictionary<string,string> Prepare(Profile p) {
             p.Validate();

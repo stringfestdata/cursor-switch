@@ -60,7 +60,6 @@ namespace CursorSwitch {
                 Run(WindowsCursor.Initialize, "Training is ready. Choose a look before you share your screen.");
             };
             window.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e) { if (busy) e.Cancel = true; };
-            window.Closed += delegate { WindowsCursor.CloseOwnedSettings(); };
         }
         T Find<T>(string name) where T : class { return (T)window.FindName(name); }
         void On(string name, Action handler) { Find<Button>(name).Click += delegate { handler(); }; }
