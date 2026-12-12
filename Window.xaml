@@ -1,0 +1,74 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cursor Switch" WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" Background="White"
+        Foreground="#1F2120" FontFamily="Segoe UI" FontSize="18">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="MinHeight" Value="50"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#1F2120"/>
+            <Setter Property="BorderBrush" Value="#808080"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Face" CornerRadius="5" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                Padding="{TemplateBinding Padding}">
+                            <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" TextAlignment="Center"
+                                       VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="#1F2120"/>
+                                <Setter TargetName="Face" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="#1F2120"/>
+                                <Setter TargetName="Face" Property="BorderThickness" Value="3"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Opacity" Value="0.78"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <ScrollViewer x:Name="Viewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  HorizontalContentAlignment="Stretch">
+        <Grid x:Name="Body" Margin="28,20,28,18" MaxWidth="1000" HorizontalAlignment="Stretch">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Cursor Switch" TextWrapping="Wrap" FontSize="34" FontWeight="Bold" Foreground="#CF3338"/>
+            <TextBlock Grid.Row="1" x:Name="Current" TextWrapping="Wrap" Margin="0,6,0,15"/>
+            <UniformGrid Grid.Row="2" x:Name="Modes" Columns="2" Margin="-4,0">
+                <Button Name="Train" Content="Use Training" FontSize="20" FontWeight="SemiBold" MinHeight="58"
+                        Foreground="White" Background="#CF3338" BorderBrush="#CF3338"/>
+                <Button Name="Clean" Content="Use Clean" FontSize="20" FontWeight="SemiBold" MinHeight="58"/>
+            </UniformGrid>
+            <TextBlock Grid.Row="3" Margin="0,20,0,6" TextWrapping="Wrap" FontWeight="SemiBold"
+                       Text="Try the pointer and text indicator here"/>
+            <TextBox Grid.Row="4" Text="Click between these words and type." TextWrapping="Wrap"
+                     MinHeight="44" Padding="9,6" VerticalContentAlignment="Center"
+                     AutomationProperties.Name="Test the text cursor"/>
+            <TextBlock Grid.Row="5" Text="Training profile" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,20,0,3"/>
+            <UniformGrid Grid.Row="6" x:Name="Files" Columns="3" Margin="-4,0">
+                <Button Name="Save" Content="Save current as Training"/>
+                <Button Name="Export" Content="Export Training"/>
+                <Button Name="Import" Content="Import Training"/>
+            </UniformGrid>
+            <Button Grid.Row="7" Name="More" Content="Settings and recovery" HorizontalAlignment="Left"
+                    Foreground="#9F242B" MinHeight="44" Margin="0,13,0,0"/>
+            <TextBlock Grid.Row="8" Name="Notice" TextWrapping="Wrap" FontSize="16" Margin="0,12,0,0"
+                       Foreground="#484B49" AutomationProperties.LiveSetting="Polite"/>
+        </Grid>
+    </ScrollViewer>
+</Window>
